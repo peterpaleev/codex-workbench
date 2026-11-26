@@ -32,7 +32,7 @@ Persistent data lives under `/var/lib/codex-workbench/<instance>`. Back up its S
 
 For production, set the public HTTPS origin, title, and authentication mode in `/etc/codex-workbench/<instance>/common.env`. Put web-only options in `web.env`, including the session key path and Telegram client secret path if applicable. See [the Telegram and Radius adapter](radius/README.md) for subscriber access. In systemd, use a drop-in on both the web and worker units to add `SupplementaryGroups=workbench-entitlements` when installing that adapter.
 
-Install the official Codex CLI. The App Server integration is tested with version `0.172.0`. Configure the worker in `/etc/codex-workbench/<instance>/worker.env`.
+Install the complete Codex CLI distribution, including its matching Code Mode Host. The App Server integration is tested with version `0.172.0`. Configure the worker in `/etc/codex-workbench/<instance>/worker.env`.
 
 ```ini
 WORKBENCH_CODEX_BINARY=/usr/local/bin/codex
@@ -41,7 +41,7 @@ WORKBENCH_CODEX_API_KEY_FILE=/etc/codex-workbench/research/codex-api-key
 
 Give the key file mode `0640` with owner `root` and group `cw-research-run` for this example. Use a separate model-provider project for each deployment, with Models read and Responses write access. The worker needs access to the configured models from a supported location. Use `WORKBENCH_MODELS` in `common.env` to narrow the IDs offered to users. Users choose from the effort levels reported by the worker's model catalog.
 
-For script execution configure `WORKBENCH_SCRIPT_RUNTIME` and `WORKBENCH_SCRIPT_IMAGE` in `worker.env` using [the sandbox setup](../README.md). The script runtime needs an already available image and runs with the worker's numeric UID. Use a dedicated worker host or test the rootless runtime with the worker’s systemd sandbox. Rootless Podman installations using setuid UID/GID mapping helpers require a compatible service configuration. Membership in the Docker group of a rootful daemon grants root-equivalent access to the worker account. Neither the web service nor script containers need that daemon socket. For a separately managed rootless Docker daemon, set `DOCKER_HOST=unix:///run/user/1001/docker.sock` in `worker.env` with the daemon's actual Unix socket path. Verify container access to conversation files and resource-limit enforcement with the daemon's UID mapping before turning on script tasks.
+For script execution configure `WORKBENCH_SCRIPT_RUNTIME` and `WORKBENCH_SCRIPT_IMAGE` in `worker.env` using [the sandbox setup](../README.md). The script runtime needs an already available image and runs with the worker's numeric UID. Use a dedicated worker host or test the rootless runtime with the worker’s systemd sandbox. Rootless Podman installations using setuid UID/GID mapping helpers require a compatible service configuration. Membership in the Docker group of a rootful daemon grants root-equivalent access to the worker account. Neither the web service nor script containers need that daemon socket. For a separately managed rootless Docker daemon, set `DOCKER_HOST=unix:///run/user/1001/docker.sock` in `worker.env` with the daemon's actual Unix socket path. Use a worker-owned socket, cgroup v2, the systemd cgroup driver, and delegated CPU, memory, swap, and PID limits. Test conversation-file access and script outputs before turning on script tasks.
 
 ```sh
 sudo systemctl restart codex-workbench-research-web

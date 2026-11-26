@@ -6,7 +6,7 @@ The workbench generalizes the staff-chat workflow into a standalone service. Bra
 
 ## Start locally
 
-You need Python 3.10+, SQLite 3.37+, and a supported Codex CLI App Server release. Install the official CLI separately and use a dedicated OpenAI Platform project created under your organization's account. The CLI version exercised for compatibility is 0.172.0. API usage is billed to that project. If the key has restricted permissions, grant Models read access and Responses write access.
+You need Python 3.10+, SQLite 3.37+, and a supported Codex CLI App Server release. Install the complete [official Codex CLI release](https://github.com/openai/codex/releases/tag/rust-v0.172.0), including the matching Code Mode Host used by current Sol, Terra, and Luna models. The upstream npm distribution, `npm install -g @openai/codex@0.172.0`, includes the host. Use a dedicated OpenAI Platform project created under your organization's account. API usage is billed to that project. If the key has restricted permissions, grant Models read access and Responses write access.
 
 ```sh
 python3 -m venv .venv

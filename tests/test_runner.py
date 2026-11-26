@@ -34,6 +34,8 @@ def model(name, label=None):
 
 assert os.path.basename(os.getcwd()) == "execution"
 assert "OPENAI_API_KEY" not in os.environ
+assert sys.argv[sys.argv.index("--enable") + 1] == "code_mode_host"
+assert "code_mode_host" not in [sys.argv[i+1] for i, arg in enumerate(sys.argv) if arg == "--disable"]
 for line in sys.stdin:
     request = json.loads(line)
     params = request.get("params", {})
@@ -54,7 +56,7 @@ for line in sys.stdin:
         else:
             result = {"data": [model("gpt-6-sol"), model("gpt-extra", "Extra Astra")], "nextCursor": None}
     elif method in {"thread/start", "thread/resume"}:
-        assert params["approvalPolicy"] == "never" and params["sandbox"] == "read-only"
+        assert params["approvalPolicy"] == "never" and params["permissions"] == "workbench-closed"
         resuming = method == "thread/resume"
         if resuming:
             assert params["excludeTurns"] and params["threadId"] == "thread-fixture"
@@ -64,7 +66,7 @@ for line in sys.stdin:
         result = {"thread": {"id": "thread-fixture"}}
     elif method == "turn/start":
         assert params["model"] == "gpt-6.2-sol" and params["effort"] == "high"
-        assert not params["sandboxPolicy"]["access"]["readableRoots"]
+        assert params["permissions"] == "workbench-closed"
         emit({"id": request_id, "result": {"turn": {"id": "turn-now"}}})
         if resuming:
             metered((60, 30, 14), (10, 5, 4), "turn-before")

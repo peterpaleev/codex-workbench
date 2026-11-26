@@ -15,7 +15,7 @@ from .sandbox import SCRIPT_TOOL, SandboxError, ScriptSandbox
 
 
 DISABLED_FEATURES = (
-    "apps", "auth_elicitation", "browser_use", "browser_use_external", "code_mode_host",
+    "apps", "auth_elicitation", "browser_use", "browser_use_external",
     "computer_use", "goals", "hooks", "image_generation", "memories", "multi_agent",
     "multi_agent_v2", "plugins", "remote_plugin", "request_permissions_tool", "shell_tool",
     "skill_search", "step_model_switching", "unified_exec", "view_image",
@@ -25,6 +25,7 @@ MAX_TURN_EVENT_BYTES = 16 * 1024 * 1024
 MAX_EVENTS = 8192
 MAX_ANSWER_CHARS = 65000
 EFFORTS = {"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}
+PERMISSION_PROFILE = "workbench-closed"
 INSTRUCTIONS = (
     "You are a research and coding assistant in a private workspace. Match the user's language. "
     "Use the built-in web search for public research when available and cite the pages used. "
@@ -226,11 +227,13 @@ class Runner:
             "HOME": str(self.home.resolve()), "CODEX_HOME": str(self.home.resolve()),
         }
         command = [
-            self.binary, "app-server", "--stdio", "--strict-config",
+            self.binary, "app-server", "--stdio", "--strict-config", "--enable", "code_mode_host",
             "-c", 'cli_auth_credentials_store="ephemeral"',
             "-c", 'forced_login_method="api"', "-c", 'model_provider="openai"',
             "-c", f'web_search="{"live" if self.web_search else "disabled"}"',
-            "-c", 'sandbox_mode="read-only"', "-c", 'approval_policy="never"',
+            "-c", f'default_permissions="{PERMISSION_PROFILE}"', "-c", 'approval_policy="never"',
+            "-c", f'permissions.{PERMISSION_PROFILE}.filesystem={{":workspace_roots"={{"."="deny"}}}}',
+            "-c", f"permissions.{PERMISSION_PROFILE}.network.enabled=false",
             "-c", "mcp_servers={}", "-c", "analytics.enabled=false",
             "-c", 'project_doc_max_bytes=0',
         ]
@@ -291,7 +294,8 @@ class Runner:
             raise RunnerError("Codex model discovery is unavailable.") from exc
 
     def _start_thread(self, rpc, model, thread_id):
-        options = {"model": model, "approvalPolicy": "never", "sandbox": "read-only", "developerInstructions": INSTRUCTIONS}
+        options = {"model": model, "approvalPolicy": "never", "permissions": PERMISSION_PROFILE,
+                   "developerInstructions": INSTRUCTIONS}
         if thread_id:
             result = rpc.request("thread/resume", {**options, "threadId": thread_id, "excludeTurns": True})
         else:
@@ -338,6 +342,8 @@ class Runner:
                 self._tool_call(message, rpc, thread_id, turn_id, workspace, progress)
                 continue
             params = message.get("params", {})
+            if message.get("method") == "warning" and "Code Mode is unavailable" in str(params.get("message", "")):
+                raise RunnerError("The Codex Code Mode Host is unavailable. Contact the deployment operator.")
             if params.get("threadId") != thread_id:
                 continue
             method = message.get("method")
@@ -383,9 +389,7 @@ class Runner:
                 active_thread = self._start_thread(rpc, model, thread_id)
                 turn = rpc.request("turn/start", {
                     "threadId": active_thread, "model": model, "effort": effort, "approvalPolicy": "never",
-                    "sandboxPolicy": {"type": "readOnly", "access": {
-                        "type": "restricted", "includePlatformDefaults": False, "readableRoots": [],
-                    }},
+                    "permissions": PERMISSION_PROFILE,
                     "input": [{"type": "text", "text": prompt}],
                 }).get("turn", {})
                 if not isinstance(turn.get("id"), str) or not turn["id"]:
