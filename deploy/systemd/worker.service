@@ -1,0 +1,37 @@
+[Unit]
+Description=Codex Workbench task worker (%i)
+After=network-online.target codex-workbench-%i-web.service
+Wants=network-online.target
+
+[Service]
+User=cw-%i-run
+Group=cw-%i
+SupplementaryGroups=cw-%i-run
+WorkingDirectory=/opt/codex-workbench/%i/current
+EnvironmentFile=/etc/codex-workbench/%i/common.env
+EnvironmentFile=/etc/codex-workbench/%i/worker.env
+Environment=HOME=/var/lib/codex-workbench/%i/codex
+ExecStart=/opt/codex-workbench/%i/current/.venv/bin/python -m workbench.worker
+Restart=on-failure
+RestartSec=5
+UMask=0007
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/var/lib/codex-workbench/%i/data /var/lib/codex-workbench/%i/codex /var/lib/codex-workbench/%i/workspaces
+InaccessiblePaths=/etc/codex-workbench/%i/session-key
+MemoryHigh=384M
+MemoryMax=512M
+MemorySwapMax=256M
+TasksMax=80
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

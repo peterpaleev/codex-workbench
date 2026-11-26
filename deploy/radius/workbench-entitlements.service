@@ -1,0 +1,26 @@
+[Unit]
+Description=Read-only Workbench subscription eligibility service
+Requires=workbench-entitlements.socket
+After=workbench-entitlements.socket
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/workbench-entitlements.env
+ExecStart=/usr/bin/python3 -I /usr/local/lib/workbench-entitlements/check_entitlement.py
+Restart=on-failure
+RestartSec=1s
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077

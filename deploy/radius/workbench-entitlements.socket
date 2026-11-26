@@ -1,0 +1,13 @@
+[Unit]
+Description=Private Workbench subscription eligibility socket
+
+[Socket]
+ListenStream=/run/workbench-entitlements/check.sock
+SocketMode=0660
+SocketGroup=workbench-entitlements
+DirectoryMode=0755
+RemoveOnStop=yes
+Backlog=32
+
+[Install]
+WantedBy=sockets.target

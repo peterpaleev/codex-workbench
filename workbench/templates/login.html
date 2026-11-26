@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="login-shell">
+  <section class="login-card" aria-labelledby="sign-in-title">
+    <div class="wordmark"><span class="brand-mark" aria-hidden="true"></span>{{ site.title }}</div>
+    <h1 id="sign-in-title">Sign in to your workspace</h1>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% if telegram_enabled %}
+    <p>Use the Telegram account connected to your active subscription.</p>
+    <form action="{{ url_for('telegram_start') }}" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="primary full" type="submit">Continue with Telegram</button>
+    </form>
+    {% elif local_enabled %}
+    <form class="login-form" action="{{ url_for('local_login') }}" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Username<input name="username" type="text" autocomplete="username" required maxlength="128"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="512"></label>
+      <button class="primary full" type="submit">Sign in</button>
+    </form>
+    {% else %}
+    <p>Sign-in is currently unavailable.</p>
+    {% endif %}
+    {% if site.account_url %}<a class="account-link" href="{{ site.account_url }}">Manage your subscription ↗</a>{% endif %}
+  </section>
+</main>
+{% endblock %}

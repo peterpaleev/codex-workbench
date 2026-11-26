@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block head %}
+<script src="{{ url_for('static', filename='workbench.js') }}" defer></script>
+{% endblock %}
+{% block body %}
+<div class="layout" id="workbench" data-csrf="{{ csrf }}">
+  <a class="skip" href="#main">Skip to workspace</a>
+  <button class="backdrop" id="backdrop" type="button" aria-label="Close navigation" hidden></button>
+  <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+    <div class="wordmark"><span class="brand-mark" aria-hidden="true"></span>{{ site.title }}</div>
+    <button id="new-thread" class="new-thread" type="button"><span aria-hidden="true">＋</span> New conversation</button>
+    <nav class="history" aria-labelledby="history-title">
+      <h2 id="history-title">Conversations</h2>
+      <ul id="history"></ul>
+    </nav>
+    <button class="profile-button" id="show-account" type="button" aria-expanded="false" aria-controls="account-panel">
+      <span class="avatar" aria-hidden="true">{{ account.name[:1]|upper }}</span>
+      <span><strong>{{ account.name }}</strong><small>Usage &amp; account</small></span>
+    </button>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <button id="show-nav" type="button" class="plain nav-toggle" aria-expanded="false" aria-controls="sidebar">Menu</button>
+      <h1 id="thread-name">New conversation</h1>
+      <div class="header-actions">
+        <button id="show-files" type="button" class="plain" aria-expanded="false" aria-controls="file-panel">Files<span id="file-count" hidden></span></button>
+        <button id="delete-thread" type="button" class="plain danger" hidden>Delete chat</button>
+      </div>
+    </header>
+    <p id="notice" class="error" role="alert" hidden></p>
+    <div class="conversation" id="conversation">
+      <section id="welcome" class="welcome">
+        <span class="welcome-mark brand-mark" aria-hidden="true"></span>
+        <h2>What are you working on?</h2>
+        <div class="shortcuts">
+          <button type="button" data-prompt="Research ">Research a topic</button>
+          <button type="button" id="analyze-shortcut">Analyze a file</button>
+          <button type="button" data-prompt="Write and run a Python script that ">Run a script</button>
+        </div>
+      </section>
+      <div id="messages" class="messages"></div>
+      <div id="work-status" class="work-status" role="status" hidden></div>
+    </div>
+    <form class="composer-wrap" id="composer">
+      <div class="composer">
+        <label class="visually-hidden" for="prompt">Message for Codex</label>
+        <textarea id="prompt" name="prompt" rows="3" placeholder="Message Codex" maxlength="24000" required></textarea>
+        <div class="composer-actions">
+          <label class="visually-hidden" for="file-input">Attach files</label>
+          <input id="file-input" type="file" multiple hidden>
+          <button id="attach" type="button" class="attach" title="Attach files"><span aria-hidden="true">＋</span><span>Attach</span></button>
+          <div class="settings">
+            <label><span>Model</span><select id="model" disabled aria-label="Model"></select></label>
+            <label><span>Effort</span><select id="effort" disabled aria-label="Reasoning effort"></select></label>
+          </div>
+          <button id="send" type="submit" class="primary" disabled>Send <span aria-hidden="true">↑</span></button>
+        </div>
+      </div>
+      <p id="availability" class="availability" role="status" hidden></p>
+    </form>
+  </main>
+  <aside id="file-panel" class="drawer" aria-labelledby="file-title" hidden>
+    <header><h2 id="file-title">Files</h2><button class="plain" id="close-files" type="button">Close</button></header>
+    <button class="plain upload-files" type="button" id="upload-files">＋ Upload files</button>
+    <div id="files"></div>
+  </aside>
+  <aside id="account-panel" class="drawer" aria-labelledby="account-title" hidden>
+    <header><h2 id="account-title">Usage &amp; account</h2><button class="plain" id="close-account" type="button">Close</button></header>
+    <p class="account-name">{{ account.name }}</p>
+    <dl id="usage" class="usage"></dl>
+    <p id="usage-note" class="availability" hidden></p>
+    <footer>
+      {% if site.account_url %}<a class="account-link" href="{{ site.account_url }}">Manage your subscription ↗</a>{% endif %}
+      <form action="{{ url_for('logout') }}" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="plain" type="submit">Sign out</button>
+      </form>
+    </footer>
+  </aside>
+</div>
+{% endblock %}
