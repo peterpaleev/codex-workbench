@@ -55,6 +55,45 @@ install -d -m 2770 -o root -g "$group" "$state/data"
 install -d -m 0700 -o "$worker_user" -g "$worker_user" "$state/codex" "$state/workspaces"
 install -d -m 0711 -o root -g root "$config"
 
+# SQLite adopts the database mode for new WAL files. Open the file without
+# following links so an app account cannot redirect this operator operation.
+"$python_bin" - "$state/data" "$web_user" "$worker_user" "$group" <<'PYTHON'
+import grp
+import os
+import pwd
+import stat
+import sys
+
+folder, web_user, worker_user, group = sys.argv[1:]
+web_uid = pwd.getpwnam(web_user).pw_uid
+worker_uid = pwd.getpwnam(worker_user).pw_uid
+shared_gid = grp.getgrnam(group).gr_gid
+directory = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+try:
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        name = "workbench.sqlite3" + suffix
+        flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+        if not suffix:
+            flags |= os.O_CREAT
+        try:
+            file = os.open(name, flags, 0o660, dir_fd=directory)
+        except FileNotFoundError:
+            if suffix:
+                continue
+            raise
+        try:
+            info = os.fstat(file)
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or info.st_uid not in {0, web_uid, worker_uid}):
+                raise SystemExit(f"Unexpected owner or file type for {name}")
+            os.fchown(file, web_uid if info.st_uid == 0 else -1, shared_gid)
+            os.fchmod(file, 0o660)
+        finally:
+            os.close(file)
+finally:
+    os.close(directory)
+PYTHON
+
 if [[ ! -f "$config/common.env" ]]; then
     install -m 0600 /dev/null "$config/common.env"
     cat > "$config/common.env" <<ENV
